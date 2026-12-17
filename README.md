@@ -9,7 +9,7 @@
 ![Android](https://img.shields.io/badge/Platform-Android-green?logo=android)
 ![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-blue)
 ![Material 3](https://img.shields.io/badge/Design-Material%203-6750A4)
-![Version](https://img.shields.io/badge/Version-1.0.1-blue)
+![Version](https://img.shields.io/badge/Version-1.0.2-blue)
 ![License](https://img.shields.io/badge/License-GPLv3-orange)
 
 </div>
@@ -36,7 +36,7 @@ lentikr/Reminder  →  ybhgl/Reminder  →  ZerooTTwo/Reminderplus（本仓库�
 | --- | --- |
 | 应用名 | Reminder+ |
 | applicationId | `com.zt.reminderplus` |
-| 版本 | 1.0.1（versionCode 2） |
+| 版本 | 1.0.2（versionCode 3） |
 | 最低系统 | Android 9（API 28） |
 | 架构 | arm64-v8a |
 | 包体 | 约 7 MB |
@@ -46,6 +46,12 @@ lentikr/Reminder  →  ybhgl/Reminder  →  ZerooTTwo/Reminderplus（本仓库�
 > 如需迁移原版数据：先在原版中「设置 → 备份与恢复」导出 JSON 备份，再在 Reminder+ 中导入。
 
 ## 本分支的改动
+
+### 🛠 1.0.2 修复与诊断
+
+- **修复底栏切换闪退：** 在 12 月（或任意 12 月所在年份）里，首页日历页保存的月份被错误编码为「13 月」对应的余数 0，切走再切回时恢复状态会抛出 `DateTimeException: Invalid value for MonthOfYear` 导致闪退；现已改为正确的 0 基月份编码
+- **崩溃日志导出（新增）：** 应用发生未捕获的闪退时，会自动把崩溃时间、应用版本、机型、Android 版本与完整异常堆栈保存到应用私有目录（仅本机、最多保留最近 20 条、不会自动上传）
+- **查看与导出：** 「设置 → 关于 → 导出崩溃日志」可看到已记录的崩溃条数；点击后可「保存为文件」（自己选择保存位置）或「分享」（发送给开发者或其他应用）
 
 ### 📝 便签模块（新增）
 

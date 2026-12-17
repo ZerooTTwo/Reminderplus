@@ -91,8 +91,10 @@ private val LocalDateSaver: Saver<LocalDate, Long> = Saver(
     restore = { LocalDate.ofEpochDay(it) }
 )
 private val YearMonthSaver: Saver<YearMonth, Int> = Saver(
-    save = { it.year * 12 + it.monthValue },
-    restore = { YearMonth.of(it / 12, it % 12) }
+    // monthValue 是 1..12，编码时必须先减 1，否则逢 12 月进位后余数为 0，
+    // restore 时会构造出非法的 0 月导致切换页面恢复状态时闪退。
+    save = { it.year * 12 + it.monthValue - 1 },
+    restore = { YearMonth.of(it / 12, it % 12 + 1) }
 )
 
 /**

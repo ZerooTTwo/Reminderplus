@@ -4,6 +4,7 @@ import android.app.Application
 import com.ybhgl.reminder.data.AppContainer
 import com.ybhgl.reminder.data.DefaultAppContainer
 import com.ybhgl.reminder.util.CardBackgroundImageManager
+import com.ybhgl.reminder.util.CrashLogManager
 import com.ybhgl.reminder.util.FontManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +20,8 @@ class ReminderApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // 尽早安装崩溃日志记录器，后续初始化阶段的异常也能落盘
+        CrashLogManager.install(this)
         container = DefaultAppContainer(this)
         // 启动时清理未被任何提醒引用的卡片背景图片（个性化/分享会话遗留的导入图、替换残留等）。
         // 进程冷启动时不可能存在进行中的个性化编辑会话，此时机清理不会误删使用中的图片

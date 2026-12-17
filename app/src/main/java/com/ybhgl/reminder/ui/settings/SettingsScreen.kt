@@ -139,6 +139,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.RestoreFromTrash
 import androidx.compose.material.icons.filled.AppBlocking
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Lock as OutlinedLock
@@ -155,6 +156,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.unit.sp
 import com.ybhgl.reminder.ui.common.CustomToast
 import com.ybhgl.reminder.ui.common.SettingsLinkedVisibility
+import com.ybhgl.reminder.util.CrashLogManager
 import com.ybhgl.reminder.util.ReleaseInfo
 import com.ybhgl.reminder.util.UpdateCheckResult
 import com.ybhgl.reminder.util.UpdateManager
@@ -177,6 +179,20 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
+    val crashLogCount = remember(context) { CrashLogManager.getCrashLogs(context).size }
+    var showCrashLogDialog by rememberSaveable { mutableStateOf(false) }
+    val crashLogSaveLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) {
+            val saved = CrashLogManager.writeExportToUri(context, uri)
+            CustomToast.show(
+                context,
+                if (saved) "崩溃日志已保存" else "保存失败，请重试",
+                type = if (saved) CustomToast.Type.SUCCESS else CustomToast.Type.ERROR
+            )
+        }
+    }
     var isProcessing by remember { mutableStateOf(false) }
     val themePreferenceFlow = remember(context) { viewModel.themePreferenceFlow(context) }
     val selectedTheme by themePreferenceFlow.collectAsState(initial = AppThemeOption.SYSTEM)
@@ -595,6 +611,26 @@ fun SettingsScreen(
                     }
                 )
                 SettingsActionItem(
+                    title = "导出崩溃日志",
+                    description = if (crashLogCount > 0) {
+                        "已记录 $crashLogCount 条崩溃，可保存或分享给开发者"
+                    } else {
+                        "暂无崩溃记录，应用闪退时会自动保存堆栈"
+                    },
+                    icon = { Icon(Icons.Filled.BugReport, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp)) },
+                    onClick = {
+                        if (crashLogCount > 0) {
+                            showCrashLogDialog = true
+                        } else {
+                            CustomToast.show(
+                                context,
+                                "暂无崩溃日志",
+                                type = CustomToast.Type.NORMAL
+                            )
+                        }
+                    }
+                )
+                SettingsActionItem(
                     title = "开放源代码许可",
                     description = "查看本应用使用的开源库及许可证",
                     icon = { Icon(Icons.Default.Description, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp)) },
@@ -682,6 +718,34 @@ fun SettingsScreen(
                 }
             )
         }
+    }
+
+    if (showCrashLogDialog) {
+        AppAlertDialog(
+            onDismissRequest = { showCrashLogDialog = false },
+            title = "导出崩溃日志",
+            text = "已记录 $crashLogCount 条崩溃日志。\n\n" +
+                "日志只包含崩溃堆栈、应用版本和设备信息，保存在应用私有目录中，不会自动上传。\n\n" +
+                "保存为文件：导出到您选择的位置。\n" +
+                "分享：通过其他应用发送给开发者。",
+            neutralText = "保存为文件",
+            onNeutral = {
+                showCrashLogDialog = false
+                crashLogSaveLauncher.launch(CrashLogManager.suggestedExportFileName())
+            },
+            dismissText = "取消",
+            confirmText = "分享",
+            onConfirm = {
+                showCrashLogDialog = false
+                if (!CrashLogManager.shareCrashLogs(context)) {
+                    CustomToast.show(
+                        context,
+                        "导出失败，请重试",
+                        type = CustomToast.Type.ERROR
+                    )
+                }
+            }
+        )
     }
 }
 
